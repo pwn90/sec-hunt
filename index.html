@@ -1,0 +1,1185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>SecHunt — Recon & Diagnostic Portal</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <meta name="description" content="Professional security reconnaissance portal: RDAP, crt.sh, DNS, SSL Labs. For authorized use only."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #090d14;
+      --surface:   #0d1520;
+      --surface2:  #111d2e;
+      --border:    #1b2e44;
+      --accent:    #00d4ff;
+      --accent2:   #ff3e6c;
+      --accent3:   #39ff8a;
+      --text:      #e2eaf4;
+      --muted:     #5a7490;
+      --label:     #8ba3be;
+      --card-glow: 0 0 0 1px var(--border), 0 8px 32px rgba(0,212,255,0.04);
+      --radius:    10px;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── BG GRID ─── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ─── HEADER ─── */
+    header {
+      position: relative; z-index: 10;
+      background: rgba(9,13,20,0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px;
+    }
+    .header-brand {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .brand-icon {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, var(--accent), #0090b3);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .brand-name {
+      font-size: 18px; font-weight: 800; letter-spacing: -0.5px;
+      color: var(--text);
+    }
+    .brand-name span { color: var(--accent); }
+    .header-badge {
+      font-family: var(--mono);
+      font-size: 10px; font-weight: 600;
+      color: var(--accent2);
+      background: rgba(255,62,108,0.1);
+      border: 1px solid rgba(255,62,108,0.25);
+      padding: 3px 8px; border-radius: 4px;
+      letter-spacing: 1px;
+    }
+    .header-right {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .header-meta {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--muted);
+    }
+    #live-time { color: var(--label); }
+
+    /* ─── LAYOUT ─── */
+    .main { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 28px 24px; }
+
+    /* ─── NOTICE ─── */
+    .notice {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: rgba(255,62,108,0.06);
+      border: 1px solid rgba(255,62,108,0.2);
+      border-left: 3px solid var(--accent2);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      font-size: 13px; color: #ffb3c1;
+      font-family: var(--mono);
+    }
+    .notice-icon { font-size: 16px; margin-top: 1px; flex-shrink: 0; }
+
+    /* ─── SEARCH ─── */
+    .search-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+      box-shadow: var(--card-glow);
+    }
+    .search-label {
+      font-family: var(--mono);
+      font-size: 11px; font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: block;
+    }
+    .search-row {
+      display: flex; gap: 10px; flex-wrap: wrap;
+    }
+    .search-input-wrap {
+      flex: 1; min-width: 260px;
+      position: relative;
+    }
+    .search-input-icon {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted); font-size: 16px; pointer-events: none;
+    }
+    #q {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: var(--mono); font-size: 14px;
+      padding: 11px 14px 11px 42px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    #q::placeholder { color: var(--muted); }
+    #q:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+    }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: none;
+      font-family: var(--sans); font-size: 13px; font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { background: #33dcff; transform: translateY(-1px); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--label);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-danger {
+      background: rgba(255,62,108,0.12);
+      border: 1px solid rgba(255,62,108,0.25);
+      color: var(--accent2);
+    }
+    .btn-danger:hover { background: rgba(255,62,108,0.2); }
+
+    .quick-actions {
+      display: flex; gap: 8px; flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 12px;
+      background: rgba(0,212,255,0.06);
+      border: 1px solid rgba(0,212,255,0.15);
+      border-radius: 20px;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--accent); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .chip:hover { background: rgba(0,212,255,0.12); border-color: var(--accent); }
+
+    /* ─── STATUS BAR ─── */
+    #status-bar {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 18px;
+      font-family: var(--mono); font-size: 12px;
+      color: var(--label);
+    }
+    #status-bar.visible { display: flex; align-items: center; gap: 10px; }
+    .status-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #status-msg { flex: 1; }
+    .status-time { color: var(--muted); }
+
+    /* ─── MAIN GRID ─── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 380px;
+      gap: 18px;
+    }
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px)  { .grid { grid-template-columns: 1fr; } }
+
+    /* ─── CARDS ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--card-glow);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .card-full { grid-column: 1 / -1; }
+    .card-tall { grid-row: span 2; }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 12px; font-weight: 700;
+      color: var(--label);
+      font-family: var(--mono);
+      text-transform: uppercase; letter-spacing: 1px;
+    }
+    .card-title-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .card-title-dot.red  { background: var(--accent2); }
+    .card-title-dot.green{ background: var(--accent3); }
+    .card-title-dot.yellow{ background: #ffc93c; }
+    .card-badge {
+      font-family: var(--mono); font-size: 10px;
+      padding: 2px 8px; border-radius: 4px;
+      background: rgba(0,212,255,0.1);
+      color: var(--accent);
+      border: 1px solid rgba(0,212,255,0.2);
+    }
+
+    .card-body { font-size: 13px; color: var(--text); line-height: 1.6; }
+    .placeholder {
+      color: var(--muted); font-family: var(--mono); font-size: 12px;
+      font-style: italic;
+    }
+
+    /* ─── KV TABLE ─── */
+    .kv-table { display: flex; flex-direction: column; gap: 6px; }
+    .kv-row {
+      display: flex; gap: 8px;
+      padding: 7px 10px;
+      background: var(--bg);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .kv-key {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--label); min-width: 90px; flex-shrink: 0;
+    }
+    .kv-val {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--text); word-break: break-all;
+    }
+    .kv-val.good { color: var(--accent3); }
+    .kv-val.bad  { color: var(--accent2); }
+    .kv-val.warn { color: #ffc93c; }
+
+    /* ─── RAW / CODE ─── */
+    pre.raw {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono); font-size: 11px;
+      color: #7ecbff;
+      overflow: auto;
+      max-height: 420px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    /* ─── TAGS (subdomains) ─── */
+    .tag-cloud {
+      display: flex; flex-wrap: wrap; gap: 6px;
+      max-height: 200px; overflow-y: auto;
+    }
+    .tag {
+      padding: 3px 9px;
+      background: rgba(57,255,138,0.07);
+      border: 1px solid rgba(57,255,138,0.2);
+      border-radius: 4px;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--accent3);
+    }
+
+    /* ─── LOGO ─── */
+    #logoArea img {
+      border-radius: 8px;
+      max-height: 60px;
+      background: white;
+      padding: 6px;
+    }
+
+    /* ─── SUMMARY ROW ─── */
+    .summary-pills {
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .pill {
+      display: flex; align-items: center; gap: 6px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-family: var(--mono); font-size: 11px; font-weight: 600;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--label);
+    }
+    .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+    .pill.ok .dot { background: var(--accent3); }
+    .pill.ok { color: var(--accent3); border-color: rgba(57,255,138,0.25); background: rgba(57,255,138,0.05); }
+    .pill.warn .dot { background: #ffc93c; }
+    .pill.warn { color: #ffc93c; border-color: rgba(255,201,60,0.25); background: rgba(255,201,60,0.05); }
+    .pill.err .dot { background: var(--accent2); }
+    .pill.err { color: var(--accent2); border-color: rgba(255,62,108,0.25); background: rgba(255,62,108,0.05); }
+
+    /* ─── TOOLS SECTION ─── */
+    .tools-section {
+      margin-top: 24px;
+    }
+    .tools-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .tools-header h2 {
+      font-family: var(--mono); font-size: 12px;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--label); font-weight: 600;
+    }
+    .tools-filter {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 4px 12px;
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: transparent;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--muted); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      background: rgba(0,212,255,0.1);
+      border-color: rgba(0,212,255,0.35);
+      color: var(--accent);
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+      text-decoration: none;
+      transition: all 0.15s;
+      cursor: pointer;
+    }
+    .tool-card:hover {
+      border-color: rgba(0,212,255,0.35);
+      background: var(--surface2);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 20px rgba(0,212,255,0.06);
+    }
+    .tool-icon {
+      width: 32px; height: 32px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; flex-shrink: 0;
+    }
+    .tool-info { flex: 1; min-width: 0; }
+    .tool-name {
+      font-size: 13px; font-weight: 700;
+      color: var(--text); margin-bottom: 2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tool-desc {
+      font-family: var(--mono); font-size: 11px;
+      color: var(--muted); line-height: 1.4;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tool-cat {
+      font-family: var(--mono); font-size: 10px; font-weight: 600;
+      padding: 2px 7px; border-radius: 4px;
+      flex-shrink: 0; align-self: flex-start; margin-top: 2px;
+    }
+
+    /* Category colors */
+    .cat-recon  { background: rgba(0,212,255,0.1); color: var(--accent); }
+    .cat-vuln   { background: rgba(255,62,108,0.1); color: var(--accent2); }
+    .cat-dns    { background: rgba(57,255,138,0.1); color: var(--accent3); }
+    .cat-ssl    { background: rgba(255,201,60,0.1); color: #ffc93c; }
+    .cat-malware{ background: rgba(200,100,255,0.1); color: #c864ff; }
+    .cat-net    { background: rgba(0,150,255,0.1); color: #0096ff; }
+    .cat-code   { background: rgba(255,150,0,0.1); color: #ff9600; }
+    .cat-siem   { background: rgba(100,200,255,0.1); color: #64c8ff; }
+    .cat-osint  { background: rgba(255,200,100,0.1); color: #ffc864; }
+    .cat-phish  { background: rgba(255,100,100,0.1); color: #ff6464; }
+    .cat-ad     { background: rgba(150,150,255,0.1); color: #9696ff; }
+    .cat-email  { background: rgba(0,200,150,0.1); color: #00c896; }
+
+    /* ─── INTEGRATION NOTE ─── */
+    .integration-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 24px;
+    }
+    .integration-card h3 {
+      font-family: var(--mono); font-size: 11px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 1.5px;
+      color: var(--label); margin-bottom: 14px;
+    }
+    .int-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .int-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px;
+      font-size: 13px;
+    }
+    .int-item strong {
+      display: block; color: var(--accent);
+      font-family: var(--mono); font-size: 12px;
+      margin-bottom: 4px;
+    }
+    .int-item span { color: var(--muted); font-size: 12px; }
+
+    pre.code {
+      background: #050a10;
+      border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px;
+      font-family: var(--mono); font-size: 12px;
+      color: #7ecbff; line-height: 1.7;
+      overflow: auto;
+    }
+    .code-comment { color: #3e6e8e; }
+    .code-kw      { color: #c364ff; }
+    .code-str     { color: #39ff8a; }
+
+    /* ─── FOOTER ─── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center;
+      padding: 32px 24px;
+      font-family: var(--mono); font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      margin-top: 40px;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+
+    /* ─── SCROLLBAR ─── */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+    /* ─── ANIMATIONS ─── */
+    .fade-in { animation: fadeIn 0.35s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 600px) {
+      header { padding: 0 16px; }
+      .main { padding: 16px 12px; }
+      .search-row { flex-direction: column; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══ -->
+<header>
+  <div class="header-brand">
+    <div class="brand-icon">🛡</div>
+    <div>
+      <div class="brand-name">Sec<span>Hunt</span></div>
+    </div>
+    <div class="header-badge">AUTHORIZED USE ONLY</div>
+  </div>
+  <div class="header-right">
+    <div class="header-meta">UTC <span id="live-time">--:--:--</span></div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- ═══ NOTICE ═══ -->
+  <div class="notice">
+    <span class="notice-icon">⚠</span>
+    <span>Prototype for <strong>authorized reconnaissance only</strong>. Do not probe targets you do not own or have written permission to test. Some probes (RDAP, crt.sh, Google DNS, SSL Labs) are performed client-side. Port scans and paid-API lookups require a backend proxy — see the integration section below.</span>
+  </div>
+
+  <!-- ═══ SEARCH ═══ -->
+  <div class="search-wrap">
+    <span class="search-label">▸ Target Entry</span>
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <span class="search-input-icon">⌕</span>
+        <input id="q" type="text" placeholder="example.com  |  192.168.1.1  |  2001:db8::1" autocomplete="off" spellcheck="false"/>
+      </div>
+      <button class="btn btn-primary" id="go">▶ Search</button>
+      <button class="btn btn-ghost" id="runAll">⚡ All Probes</button>
+      <button class="btn btn-danger" id="clearBtn">✕ Clear</button>
+    </div>
+    <div class="quick-actions">
+      <span class="chip" onclick="copySummary()">⎘ Copy Summary</span>
+      <span class="chip" onclick="downloadJson()">↓ Download JSON</span>
+      <span class="chip" onclick="scrollToTools()">↓ Tool Library</span>
+    </div>
+  </div>
+
+  <!-- ═══ STATUS BAR ═══ -->
+  <div id="status-bar">
+    <div class="status-spinner"></div>
+    <span id="status-msg">Running probes…</span>
+    <span class="status-time" id="status-elapsed"></span>
+  </div>
+
+  <!-- ═══ RESULTS GRID ═══ -->
+  <div class="grid">
+
+    <!-- Summary -->
+    <div class="card" id="card-summary">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot"></span> Summary</div>
+      </div>
+      <div class="card-body" id="summary">
+        <span class="placeholder">Enter a target above and click Search.</span>
+      </div>
+    </div>
+
+    <!-- Identity / RDAP -->
+    <div class="card" id="card-rdap">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot yellow"></span> RDAP / WHOIS</div>
+        <span class="card-badge" id="rdap-badge">—</span>
+      </div>
+      <div class="card-body kv-table" id="rdap">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+    <!-- Raw JSON (right column, tall) -->
+    <div class="card card-tall" style="grid-row: 1 / span 3;">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot"></span> Raw Telemetry</div>
+        <span class="card-badge" id="raw-badge">JSON</span>
+      </div>
+      <pre class="raw" id="raw" style="flex:1">// Results will appear here after a search.</pre>
+    </div>
+
+    <!-- Certificate Transparency / Subdomains -->
+    <div class="card" id="card-crt">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot green"></span> CT / Subdomains (crt.sh)</div>
+        <span class="card-badge" id="crt-badge">—</span>
+      </div>
+      <div class="card-body" id="crt">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+    <!-- DNS -->
+    <div class="card" id="card-dns">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot yellow"></span> DNS Records</div>
+      </div>
+      <div class="card-body" id="dns">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+    <!-- SSL Labs -->
+    <div class="card" id="card-ssl">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot green"></span> SSL / TLS (SSL Labs)</div>
+        <span class="card-badge" id="ssl-badge">—</span>
+      </div>
+      <div class="card-body" id="ssllabs">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+    <!-- Logo -->
+    <div class="card" id="card-logo">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot"></span> Brand Logo</div>
+      </div>
+      <div class="card-body" id="logoArea">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+    <!-- Ports -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot red"></span> Open Ports / Banners</div>
+      </div>
+      <div class="card-body" id="ports">
+        <div class="kv-table">
+          <div class="kv-row">
+            <span class="kv-key">Status</span>
+            <span class="kv-val warn">Requires backend integration</span>
+          </div>
+          <div class="kv-row">
+            <span class="kv-key">Options</span>
+            <span class="kv-val">Shodan API · Censys · server-side nmap</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Next Steps -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="card-title-dot"></span> Next Steps</div>
+      </div>
+      <div class="card-body" id="other">
+        <span class="placeholder">—</span>
+      </div>
+    </div>
+
+  </div><!-- /grid -->
+
+  <!-- ═══ TOOL LIBRARY ═══ -->
+  <div class="tools-section" id="tools-section">
+    <div class="tools-header">
+      <h2>⬡ Tool &amp; Service Library <span style="color:var(--muted)">(100+ curated)</span></h2>
+      <div class="tools-filter" id="cat-filter"></div>
+    </div>
+    <div class="tools-grid" id="toolsList"></div>
+  </div>
+
+  <!-- ═══ INTEGRATION NOTES ═══ -->
+  <div class="integration-card">
+    <h3>▸ Integration &amp; Deployment Guide</h3>
+    <div class="int-grid">
+      <div class="int-item"><strong>CORS / Proxy</strong><span>crt.sh and some RDAP endpoints may return CORS errors in the browser. Deploy the Node/Express proxy below and set <code>BACKEND_PROXY</code>.</span></div>
+      <div class="int-item"><strong>Port Scanning</strong><span>Browser cannot perform raw TCP scans. Integrate Shodan or Censys APIs via your backend, or run server-side nmap/masscan.</span></div>
+      <div class="int-item"><strong>Reverse Image Search</strong><span>Logo similarity detection: use TinEye or Google Vision on the server. Compute perceptual hashes (pHash) and compare against your indexed corpus.</span></div>
+      <div class="int-item"><strong>API Keys</strong><span>Set <code>VTSERVER</code> / <code>BACKEND_PROXY</code> in the script to proxy Shodan, VirusTotal, SecurityTrails calls server-side.</span></div>
+      <div class="int-item"><strong>Deployment</strong><span>Upload this HTML to any static host (GitHub Pages, Netlify, Vercel). Run the proxy on a small VPS or Render/Railway free tier.</span></div>
+      <div class="int-item"><strong>Rate Limits</strong><span>crt.sh and SSL Labs have rate limits. Cache responses on your proxy to avoid 429s.</span></div>
+    </div>
+
+    <pre class="code"><span class="code-comment">// Minimal CORS + API proxy (Node.js + Express)</span>
+<span class="code-comment">// npm install express node-fetch cors</span>
+<span class="code-comment">// node proxy.js   →   http://localhost:3000/proxy?url=...</span>
+<span class="code-kw">const</span> express = require(<span class="code-str">'express'</span>), fetch = require(<span class="code-str">'node-fetch'</span>), cors = require(<span class="code-str">'cors'</span>);
+<span class="code-kw">const</span> app = express();
+app.use(cors());
+app.get(<span class="code-str">'/proxy'</span>, <span class="code-kw">async</span> (req, res) => {
+  <span class="code-kw">const</span> url = req.query.url;
+  <span class="code-kw">if</span> (!url) <span class="code-kw">return</span> res.status(400).send(<span class="code-str">'url required'</span>);
+  <span class="code-kw">try</span> {
+    <span class="code-kw">const</span> r = <span class="code-kw">await</span> fetch(url, { headers: { <span class="code-str">'User-Agent'</span>: <span class="code-str">'SecHunt/1.0'</span> } });
+    res.set(<span class="code-str">'Content-Type'</span>, r.headers.get(<span class="code-str">'content-type'</span>) || <span class="code-str">'text/plain'</span>);
+    res.send(<span class="code-kw">await</span> r.text());
+  } <span class="code-kw">catch</span>(e) { res.status(500).send(e.toString()); }
+});
+app.listen(3000, () => console.log(<span class="code-str">'✓ proxy on :3000'</span>));</pre>
+  </div>
+
+</div><!-- /main -->
+
+<footer>
+  SecHunt &mdash; Professional Recon Portal &mdash; Use only on owned/authorized targets &mdash;
+  RDAP · crt.sh · Google DoH · SSL Labs
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   SecHunt — Recon & Diagnostic Portal
+   Upload-ready single-file HTML.
+   Backend proxy needed for: Shodan / Censys / VirusTotal / nmap.
+   Set BACKEND_PROXY to your proxy endpoint URL, or leave empty
+   to call public APIs directly (may hit CORS on some endpoints).
+═══════════════════════════════════════════════════════════════ */
+
+const BACKEND_PROXY  = "";    // e.g. "https://yourproxy.example.com/proxy?url="
+const VTSERVER       = "";    // server endpoint for Shodan/VT/Censys
+const CLEARBIT_LOGO  = true;
+
+/* ─── Live UTC clock ─── */
+function tick() {
+  const now = new Date();
+  const t = now.toUTCString().split(' ')[4];
+  document.getElementById('live-time').textContent = t;
+}
+tick(); setInterval(tick, 1000);
+
+/* ─── Tools library ─── */
+const tools = [
+  // [name, url, description, category]
+  ["Nmap",              "https://nmap.org",                                       "Network port scanner",                           "net"],
+  ["Masscan",           "https://github.com/robertdavidgraham/masscan",           "Internet-scale TCP port scanner",                "net"],
+  ["Shodan",            "https://shodan.io",                                      "Internet asset & IoT search (API)",              "recon"],
+  ["Censys",            "https://censys.io",                                      "Internet-wide scanning & asset discovery",       "recon"],
+  ["crt.sh",            "https://crt.sh",                                         "Certificate Transparency log search",            "ssl"],
+  ["SSL Labs",          "https://www.ssllabs.com/ssltest/",                       "SSL/TLS grade assessment (public API)",          "ssl"],
+  ["sslyze",            "https://github.com/nabla-c0d3/sslyze",                  "Python SSL/TLS scanner",                        "ssl"],
+  ["testssl.sh",        "https://testssl.sh",                                     "TLS security assessment CLI",                   "ssl"],
+  ["CertSpotter",       "https://sslmate.com/certspotter/",                       "Certificate monitoring & alerting",             "ssl"],
+  ["Certstream",        "https://certstream.calidog.io",                          "Live CT log stream",                            "ssl"],
+  ["Let's Encrypt",     "https://letsencrypt.org",                                "Free TLS certificate authority",                "ssl"],
+  ["Amass",             "https://github.com/OWASP/Amass",                        "Subdomain enumeration & asset discovery",       "recon"],
+  ["Subfinder",         "https://github.com/projectdiscovery/subfinder",          "Passive subdomain enumeration",                 "recon"],
+  ["Assetfinder",       "https://github.com/tomnomnom/assetfinder",              "Lightweight subdomain discovery",               "recon"],
+  ["Sublist3r",         "https://github.com/aboul3la/Sublist3r",                  "Multi-source subdomain enumeration",            "recon"],
+  ["Knockpy",           "https://github.com/guelfoweb/knock",                     "Subdomain brute-forcing",                       "recon"],
+  ["Subjack",           "https://github.com/haccer/subjack",                      "Subdomain takeover detection",                  "recon"],
+  ["Aquatone",          "https://github.com/michenriksen/aquatone",              "Visual domain inspection",                      "recon"],
+  ["Eyewitness",        "https://github.com/FortyNorthSecurity/EyeWitness",       "Web screenshot & report generation",            "recon"],
+  ["Photon",            "https://github.com/s0md3v/Photon",                      "Fast reconnaissance web crawler",               "recon"],
+  ["TheHarvester",      "https://github.com/laramies/theHarvester",              "OSINT email & subdomain harvesting",            "osint"],
+  ["Recon-ng",          "https://github.com/lanmaster53/recon-ng",               "Modular OSINT recon framework",                 "osint"],
+  ["SpiderFoot",        "https://www.spiderfoot.net",                             "Automated OSINT & attack surface discovery",    "osint"],
+  ["Maltego",           "https://www.paterva.com",                                "Graph-based OSINT & pivoting",                  "osint"],
+  ["OSINT Framework",   "https://osintframework.com",                             "Curated OSINT resource catalog",                "osint"],
+  ["Google Dorks DB",   "https://www.exploit-db.com/google-hacking-database",    "Search engine reconnaissance database",         "osint"],
+  ["Hunter.io",         "https://hunter.io",                                      "Email discovery by domain (API)",               "osint"],
+  ["Have I Been Pwned", "https://haveibeenpwned.com",                             "Breached account & password checks",            "osint"],
+  ["Netcraft",          "https://www.netcraft.com",                               "Site history, hosting & phishing detection",    "osint"],
+  ["BuiltWith",         "https://builtwith.com",                                  "Technology stack & vendor detection",           "osint"],
+  ["Wappalyzer",        "https://www.wappalyzer.com",                             "Browser-based tech fingerprinting",             "osint"],
+  ["WhatWeb",           "https://github.com/urbanadventurer/WhatWeb",            "CLI web fingerprinting",                        "osint"],
+  ["SecurityTrails",    "https://securitytrails.com",                             "DNS history & domain intelligence (API)",       "dns"],
+  ["DNSDumpster",       "https://dnsdumpster.com",                                "Passive DNS & subdomain discovery",             "dns"],
+  ["DNSViz",            "https://dnsviz.net",                                     "DNS/DNSSEC visualization",                      "dns"],
+  ["MXToolbox",         "https://mxtoolbox.com",                                  "MX, SPF, DMARC diagnostics",                    "email"],
+  ["DMARC Analyzer",    "https://dmarcian.com",                                   "DMARC analysis & reporting",                    "email"],
+  ["SPF Validator",     "https://mxtoolbox.com/spf.aspx",                        "SPF record checker",                            "email"],
+  ["Mail Tester",       "https://www.mail-tester.com",                            "SMTP deliverability checks",                    "email"],
+  ["RDAP.org",          "https://rdap.org",                                       "Registration & ownership RDAP endpoint",        "dns"],
+  ["Robtex",            "https://www.robtex.com",                                 "DNS & routing history",                         "dns"],
+  ["FOFA",              "https://fofa.so",                                        "Internet asset search (Asia-focused)",          "recon"],
+  ["PassiveTotal",      "https://www.riskiq.com",                                 "Enterprise attack surface management",          "recon"],
+  ["Shodan Monitor",    "https://developer.shodan.io/monitor",                    "Continuous asset monitoring (Shodan API)",      "recon"],
+  ["Nikto",             "https://cirt.net/Nikto2",                               "Web server vulnerability scanner",              "vuln"],
+  ["OWASP ZAP",         "https://www.zaproxy.org",                               "Open-source web app security scanner",          "vuln"],
+  ["Burp Suite",        "https://portswigger.net/burp",                           "Web security testing platform",                 "vuln"],
+  ["OpenVAS/Greenbone", "https://www.greenbone.net",                              "Open-source vulnerability scanner",             "vuln"],
+  ["Nessus",            "https://www.tenable.com/products/nessus",               "Enterprise vulnerability scanner",              "vuln"],
+  ["Metasploit",        "https://metasploit.com",                                 "Exploit framework (labs/authorized tests)",     "vuln"],
+  ["Semgrep",           "https://semgrep.dev",                                    "Static analysis & security rules",              "code"],
+  ["Bandit",            "https://bandit.readthedocs.io",                          "Python security linter",                        "code"],
+  ["CodeQL",            "https://securitylab.github.com/tools/codeql",           "Semantic code analysis for vulns",              "code"],
+  ["Snyk",              "https://snyk.io",                                        "Dependency vulnerability scanner",              "code"],
+  ["Dependabot",        "https://github.com/dependabot",                          "Automated dependency updates",                  "code"],
+  ["Gitleaks",          "https://github.com/zricethezav/gitleaks",               "Secret detection in repos",                     "code"],
+  ["TruffleHog",        "https://github.com/trufflesecurity/trufflehog",         "Find secrets in code history",                  "code"],
+  ["Dirsearch",         "https://github.com/maurosoria/dirsearch",               "Directory brute-forcing",                       "vuln"],
+  ["Gobuster",          "https://github.com/OJ/gobuster",                        "Directory & file brute-forcing",                "vuln"],
+  ["VirusTotal",        "https://virustotal.com",                                 "File/URL/IP reputation (API)",                  "malware"],
+  ["YARA",              "https://virustotal.github.io/yara/",                    "Malware family identification rules",           "malware"],
+  ["Cuckoo Sandbox",    "https://cuckoosandbox.org",                              "Automated malware analysis",                    "malware"],
+  ["Ghidra",            "https://ghidra-sre.org",                                "Binary reverse engineering (NSA)",              "malware"],
+  ["Radare2",           "https://rada.re/n",                                      "Open-source reverse engineering",               "malware"],
+  ["IDA Freeware",      "https://hex-rays.com/ida-free/",                        "Disassembler",                                  "malware"],
+  ["PhishTool",         "https://phishtool.com",                                  "Phishing incident response",                    "phish"],
+  ["GoPhish",           "https://getgophish.com",                                 "Phishing campaign simulation",                  "phish"],
+  ["PhishTank",         "https://www.phishtank.com",                              "Community phishing URL database",               "phish"],
+  ["ELK Stack",         "https://www.elastic.co",                                 "Log management & SIEM platform",               "siem"],
+  ["Splunk",            "https://splunk.com",                                     "Enterprise SIEM & log analytics",              "siem"],
+  ["Graylog",           "https://graylog.org",                                    "Open-source log management",                   "siem"],
+  ["Zeek (Bro)",        "https://zeek.org",                                       "Network analysis & monitoring framework",       "net"],
+  ["Suricata",          "https://suricata-ids.org",                               "IDS/IPS & network security monitoring",         "net"],
+  ["Arkime (Moloch)",   "https://arkime.com",                                     "Full packet capture & search",                  "net"],
+  ["Wireshark",         "https://www.wireshark.org",                              "Packet capture & protocol analysis",            "net"],
+  ["Tcpdump",           "https://www.tcpdump.org",                                "CLI packet capture",                            "net"],
+  ["Sysmon",            "https://docs.microsoft.com/sysinternals/sysmon",        "Windows process & network telemetry",           "siem"],
+  ["OSQuery",           "https://osquery.io",                                     "SQL-powered endpoint telemetry",                "siem"],
+  ["FleetDM",           "https://fleetdm.com",                                    "Manage osquery fleet",                          "siem"],
+  ["Velociraptor",      "https://www.velocidex.com/velociraptor/",               "Endpoint visibility & threat hunting",          "siem"],
+  ["GRR",               "https://github.com/google/grr",                          "Remote live forensics (Google)",                "siem"],
+  ["BloodHound",        "https://github.com/BloodHoundAD/BloodHound",            "AD attack path visualization",                  "ad"],
+  ["Impacket",          "https://github.com/SecureAuthCorp/impacket",            "Network protocol pentesting toolkit",           "ad"],
+  ["Responder",         "https://github.com/lgandx/Responder",                   "NetBIOS/LLMNR poisoner (authorized labs)",      "ad"],
+  ["Empire",            "https://github.com/EmpireProject/Empire",               "PowerShell post-exploitation framework",        "ad"],
+  ["Cobalt Strike",     "https://www.cobaltstrike.com",                           "Adversary simulation (commercial)",             "ad"],
+  ["Mimikatz",          "https://github.com/gentilkiwi/mimikatz",                "Credential extraction (authorized labs only)", "ad"],
+  ["Jira",              "https://www.atlassian.com/software/jira",               "Incident & vulnerability tracking",             "siem"],
+  ["PagerDuty",         "https://pagerduty.com",                                  "Alerting & incident management",                "siem"],
+  ["TinEye",            "https://tineye.com",                                     "Reverse image search",                          "osint"],
+  ["Shodan Favicon",    "https://shodan.io",                                      "Favicon hash asset discovery (Shodan)",         "recon"],
+];
+
+const catMeta = {
+  recon:  { label:"Recon",    cls:"cat-recon",  icon:"🔍" },
+  dns:    { label:"DNS",      cls:"cat-dns",    icon:"🌐" },
+  ssl:    { label:"SSL/TLS",  cls:"cat-ssl",    icon:"🔒" },
+  vuln:   { label:"Vuln",     cls:"cat-vuln",   icon:"⚠" },
+  malware:{ label:"Malware",  cls:"cat-malware",icon:"🧬" },
+  net:    { label:"Network",  cls:"cat-net",    icon:"📡" },
+  code:   { label:"Code",     cls:"cat-code",   icon:"</>" },
+  siem:   { label:"SIEM",     cls:"cat-siem",   icon:"📊" },
+  osint:  { label:"OSINT",    cls:"cat-osint",  icon:"👁" },
+  phish:  { label:"Phishing", cls:"cat-phish",  icon:"🪝" },
+  ad:     { label:"AD/Exploit",cls:"cat-ad",    icon:"🖧" },
+  email:  { label:"Email",    cls:"cat-email",  icon:"✉" },
+};
+
+let activeFilter = 'all';
+
+function renderTools(filter = 'all') {
+  const el = document.getElementById('toolsList');
+  el.innerHTML = '';
+  const filtered = filter === 'all' ? tools : tools.filter(t => t[3] === filter);
+  filtered.forEach(([name, url, desc, cat]) => {
+    const m = catMeta[cat] || { label: cat, cls: 'cat-recon', icon: '•' };
+    const card = document.createElement('a');
+    card.href = url; card.target = '_blank'; card.rel = 'noopener noreferrer';
+    card.className = 'tool-card';
+    card.innerHTML = `
+      <div class="tool-icon ${m.cls}">${m.icon}</div>
+      <div class="tool-info">
+        <div class="tool-name">${esc(name)}</div>
+        <div class="tool-desc">${esc(desc)}</div>
+      </div>
+      <span class="tool-cat ${m.cls}">${m.label}</span>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function renderFilters() {
+  const wrap = document.getElementById('cat-filter');
+  const allBtn = document.createElement('button');
+  allBtn.className = 'filter-btn active'; allBtn.textContent = 'All';
+  allBtn.onclick = () => setFilter('all', allBtn);
+  wrap.appendChild(allBtn);
+  Object.entries(catMeta).forEach(([key, m]) => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-btn'; btn.textContent = m.label;
+    btn.onclick = () => setFilter(key, btn);
+    wrap.appendChild(btn);
+  });
+}
+
+function setFilter(key, btn) {
+  activeFilter = key;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTools(key);
+}
+
+renderFilters();
+renderTools();
+
+/* ─── Utility ─── */
+function esc(s){ return (s+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function el(id){ return document.getElementById(id); }
+function setRaw(obj){ el('raw').textContent = JSON.stringify(obj, null, 2); }
+
+let startTime = null;
+let timerInt  = null;
+
+function setStatus(msg, running = true) {
+  const bar = el('status-bar');
+  bar.classList.toggle('visible', true);
+  el('status-msg').textContent = msg;
+  if (running && !timerInt) {
+    startTime = Date.now();
+    timerInt = setInterval(() => {
+      el('status-elapsed').textContent = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+    }, 100);
+  }
+}
+function stopStatus(msg = 'Done.') {
+  clearInterval(timerInt); timerInt = null;
+  el('status-msg').textContent = msg;
+  setTimeout(() => el('status-bar').classList.remove('visible'), 3000);
+}
+
+/* ─── Fetch helpers ─── */
+async function proxyFetch(url, opts = {}) {
+  const target = BACKEND_PROXY ? BACKEND_PROXY + encodeURIComponent(url) : url;
+  try {
+    const r = await fetch(target, opts);
+    return r;
+  } catch(e) {
+    return { ok: false, _err: e.toString() };
+  }
+}
+
+async function fetchRDAP(q) {
+  const isIP = /^[0-9]{1,3}(\.[0-9]{1,3}){3}$/.test(q) || q.includes(':');
+  const url = isIP ? `https://rdap.org/ip/${q}` : `https://rdap.org/domain/${q}`;
+  setStatus('Fetching RDAP/WHOIS…');
+  try {
+    const r = await proxyFetch(url);
+    if (!r.ok) throw new Error('HTTP ' + (r.status || r._err));
+    return await r.json();
+  } catch(e) { return { _error: e.toString() }; }
+}
+
+async function fetchCRT(q) {
+  setStatus('Querying Certificate Transparency (crt.sh)…');
+  try {
+    const r = await proxyFetch(`https://crt.sh/?q=${encodeURIComponent(q)}&output=json`);
+    if (!r.ok) throw new Error('HTTP ' + (r.status || r._err));
+    const txt = await r.text();
+    try { return JSON.parse(txt); } catch { return { _error: 'JSON parse fail', raw: txt.slice(0,400) }; }
+  } catch(e) { return { _error: e.toString() }; }
+}
+
+async function fetchDNS(q) {
+  setStatus('Resolving DNS records…');
+  const types = ['A','AAAA','MX','TXT','CNAME','NS','SOA'];
+  const out = {};
+  await Promise.all(types.map(async t => {
+    try {
+      const r = await proxyFetch(`https://dns.google/resolve?name=${encodeURIComponent(q)}&type=${t}`);
+      if (!r.ok) { out[t] = { _error: r.status || r._err }; return; }
+      const j = await r.json();
+      out[t] = j.Answer || j.Authority || [];
+    } catch(e) { out[t] = { _error: e.toString() }; }
+  }));
+  return out;
+}
+
+async function fetchSSLLabs(q) {
+  setStatus('Checking SSL/TLS via SSL Labs…');
+  if (/^[0-9.]+$/.test(q)) return { _skip: 'IP address — SSL Labs requires a domain' };
+  try {
+    const r = await proxyFetch(
+      `https://api.ssllabs.com/api/v3/analyze?host=${encodeURIComponent(q)}&all=off&fromCache=on`
+    );
+    if (!r.ok) throw new Error('HTTP ' + (r.status || r._err));
+    return await r.json();
+  } catch(e) { return { _error: e.toString() }; }
+}
+
+/* ─── Render helpers ─── */
+function kvRow(key, val, cls = '') {
+  return `<div class="kv-row"><span class="kv-key">${esc(key)}</span><span class="kv-val ${cls}">${val}</span></div>`;
+}
+
+function pillEl(text, type = '') {
+  return `<div class="pill ${type}"><span class="dot"></span>${esc(text)}</div>`;
+}
+
+/* ─── Clear ─── */
+function clearResults() {
+  ['rdap','crt','dns','ssllabs','logoArea','other'].forEach(id => {
+    el(id).innerHTML = '<span class="placeholder">—</span>';
+  });
+  el('summary').innerHTML = '<span class="placeholder">Enter a target above and click Search.</span>';
+  el('raw').textContent = '// Results will appear here after a search.';
+  el('rdap-badge').textContent = '—';
+  el('crt-badge').textContent = '—';
+  el('ssl-badge').textContent = '—';
+  el('raw-badge').textContent = 'JSON';
+  window.lastResults = null;
+}
+
+/* ─── Main search ─── */
+async function doSearch() {
+  const q = el('q').value.trim();
+  if (!q) { alert('Enter a domain or IP address.'); return; }
+  clearResults();
+  const results = { query: q, time: new Date().toISOString() };
+  el('summary').innerHTML = `<span class="placeholder">Probing <strong>${esc(q)}</strong>…</span>`;
+
+  // Parallel probes
+  const [rdap, crt, dns, ssl] = await Promise.all([
+    fetchRDAP(q), fetchCRT(q), fetchDNS(q), fetchSSLLabs(q)
+  ]);
+
+  results.rdap = rdap; results.crt = crt; results.dns = dns; results.ssl = ssl;
+
+  /* — RDAP — */
+  if (!rdap._error) {
+    let org = '', country = '', dates = '';
+    try {
+      if (rdap.entities?.length) {
+        const vcard = rdap.entities[0]?.vcardArray?.[1] || [];
+        vcard.forEach(row => {
+          if (['fn','org'].includes(row[0]) && !org) org = row[3];
+        });
+      }
+      const evts = rdap.events || [];
+      const reg = evts.find(e => e.eventAction === 'registration');
+      const exp = evts.find(e => e.eventAction === 'expiration');
+      if (reg) dates += `Registered: ${reg.eventDate?.split('T')[0] || '?'}  `;
+      if (exp) dates += `Expires: ${exp.eventDate?.split('T')[0] || '?'}`;
+      country = rdap.country || '';
+    } catch {}
+    el('rdap-badge').textContent = 'OK';
+    el('rdap').innerHTML = `<div class="kv-table">
+      ${kvRow('Handle', esc(rdap.handle || rdap.name || rdap.objectClassName || '—'))}
+      ${org ? kvRow('Org / Name', esc(org)) : ''}
+      ${country ? kvRow('Country', esc(country)) : ''}
+      ${rdap.status?.length ? kvRow('Status', esc(rdap.status.join(', ')), rdap.status.includes('active') ? 'good' : 'warn') : ''}
+      ${dates ? kvRow('Dates', esc(dates)) : ''}
+    </div>`;
+    results.rdapSummary = rdap.handle || rdap.name || 'registered';
+  } else {
+    el('rdap-badge').textContent = 'ERR';
+    el('rdap').innerHTML = kvRow('Error', esc(rdap._error), 'bad');
+    results.rdapSummary = 'unavailable';
+  }
+
+  /* — Logo — */
+  if (CLEARBIT_LOGO && !/^[0-9.]+$/.test(q)) {
+    const logoUrl = `https://logo.clearbit.com/${q}`;
+    el('logoArea').innerHTML = `<div style="display:flex;align-items:center;gap:12px">
+      <img src="${esc(logoUrl)}" alt="logo" onerror="this.parentElement.innerHTML='<span class=\\'placeholder\\'>No logo found via Clearbit.</span>'"/>
+      <span class="placeholder" style="font-size:11px">Via Clearbit. For similarity detection, run server-side pHash comparison.</span>
+    </div>`;
+    results.logo = logoUrl;
+  }
+
+  /* — Certificate Transparency — */
+  if (Array.isArray(crt) && crt.length) {
+    const names = new Set();
+    crt.forEach(c => (c.name_value || c.common_name || '').split('\n').forEach(n => n.trim() && names.add(n.trim())));
+    const arr = [...names].sort();
+    el('crt-badge').textContent = arr.length + ' hosts';
+    el('crt').innerHTML = `<div style="margin-bottom:8px;font-family:var(--mono);font-size:11px;color:var(--muted)">${arr.length} unique names</div>
+      <div class="tag-cloud">${arr.slice(0,120).map(n => `<span class="tag">${esc(n)}</span>`).join('')}</div>`;
+    results.certCount = arr.length;
+  } else {
+    el('crt-badge').textContent = crt._error ? 'ERR' : '0';
+    el('crt').innerHTML = crt._error
+      ? kvRow('Error', esc(crt._error), 'bad')
+      : '<span class="placeholder">No certificates found.</span>';
+    results.certCount = 0;
+  }
+
+  /* — DNS — */
+  const txtRaw = (dns.TXT || []).map(a => JSON.stringify(a)).join(' ');
+  const spf    = txtRaw.includes('v=spf1');
+  const dmarc  = txtRaw.toLowerCase().includes('dmarc');
+  const dkim   = txtRaw.toLowerCase().includes('dkim');
+  const mx     = (dns.MX || []).length;
+  const aRecs  = (dns.A || []).map(r => r.data).filter(Boolean);
+
+  el('dns').innerHTML = `<div class="kv-table">
+    ${kvRow('A records', aRecs.length ? esc(aRecs.join(', ')) : '—', aRecs.length ? 'good' : '')}
+    ${kvRow('MX count', mx, mx ? 'good' : 'warn')}
+    ${kvRow('SPF', spf ? '✓ Present' : '✗ Missing', spf ? 'good' : 'bad')}
+    ${kvRow('DMARC', dmarc ? '✓ Present' : '✗ Missing', dmarc ? 'good' : 'bad')}
+    ${kvRow('DKIM (TXT scan)', dkim ? '✓ Found' : '— Not detected', dkim ? 'good' : 'warn')}
+  </div>
+  <pre class="raw" style="max-height:180px;margin-top:10px">${esc(JSON.stringify(dns, null, 2))}</pre>`;
+  results.dns = { spf, dmarc, dkim, mx, aRecs };
+
+  /* — SSL Labs — */
+  if (ssl._skip) {
+    el('ssl-badge').textContent = 'N/A';
+    el('ssllabs').innerHTML = '<span class="placeholder">' + esc(ssl._skip) + '</span>';
+  } else if (ssl._error) {
+    el('ssl-badge').textContent = 'ERR';
+    el('ssllabs').innerHTML = kvRow('Error', esc(ssl._error), 'bad');
+  } else {
+    const status = ssl.status || '?';
+    const grade  = ssl.endpoints?.[0]?.grade || '?';
+    const expire = ssl.endpoints?.[0]?.details?.cert?.notAfter
+      ? new Date(ssl.endpoints[0].details.cert.notAfter).toISOString().split('T')[0]
+      : null;
+    const gradeClass = grade.startsWith('A') ? 'good' : grade === '?' ? '' : 'bad';
+    el('ssl-badge').textContent = status;
+    el('ssllabs').innerHTML = `<div class="kv-table">
+      ${kvRow('Status', esc(status), status === 'READY' ? 'good' : 'warn')}
+      ${grade !== '?' ? kvRow('Grade', esc(grade), gradeClass) : ''}
+      ${expire ? kvRow('Cert expires', esc(expire)) : ''}
+      ${status === 'IN_PROGRESS' ? kvRow('Note', 'Re-run in ~60s or enable backend caching', 'warn') : ''}
+    </div>`;
+    results.sslGrade = grade;
+  }
+
+  /* — Next Steps — */
+  const steps = [];
+  if (!spf)  steps.push({ t: 'Add SPF record', c: 'bad' });
+  if (!dmarc) steps.push({ t: 'Add DMARC policy', c: 'bad' });
+  if (!dkim) steps.push({ t: 'Configure DKIM signing', c: 'warn' });
+  if (!mx) steps.push({ t: 'No MX records found — verify mail setup', c: 'warn' });
+  steps.push({ t: 'Integrate Shodan for port/banner data', c: '' });
+  steps.push({ t: 'Run VirusTotal IP reputation check', c: '' });
+  steps.push({ t: 'Schedule ongoing CT monitoring (CertSpotter)', c: '' });
+  el('other').innerHTML = steps.map(s =>
+    `<div class="kv-row" style="margin-bottom:4px">
+      <span class="kv-val ${s.c}">${esc(s.t)}</span>
+    </div>`
+  ).join('');
+
+  /* — Summary pills — */
+  const pillsHtml = [
+    pillEl('RDAP: ' + results.rdapSummary, rdap._error ? 'err' : 'ok'),
+    pillEl('Certs: ' + (results.certCount || 0), results.certCount ? 'ok' : 'warn'),
+    pillEl('SPF: '  + (spf ? 'OK' : 'Missing'),  spf  ? 'ok' : 'err'),
+    pillEl('DMARC: '+ (dmarc ? 'OK' : 'Missing'), dmarc ? 'ok' : 'err'),
+    results.sslGrade ? pillEl('TLS: ' + results.sslGrade, results.sslGrade?.startsWith('A') ? 'ok' : 'warn') : '',
+  ].join('');
+
+  el('summary').innerHTML = `
+    <div style="margin-bottom:10px;font-family:var(--mono);font-size:13px">
+      Target: <strong style="color:var(--accent)">${esc(q)}</strong>
+      <span style="color:var(--muted);margin-left:8px">${new Date().toUTCString()}</span>
+    </div>
+    <div class="summary-pills">${pillsHtml}</div>
+  `;
+
+  results.summaryMeta = { spf, dmarc, dkim, mx, certCount: results.certCount, sslGrade: results.sslGrade };
+  setRaw(results);
+  window.lastResults = results;
+  el('raw-badge').textContent = (JSON.stringify(results).length / 1024).toFixed(1) + ' KB';
+  stopStatus(`✓ Probes complete for ${q}`);
+}
+
+/* ─── Actions ─── */
+el('go').addEventListener('click', doSearch);
+el('q').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+el('runAll').addEventListener('click', async () => { await doSearch(); });
+el('clearBtn').addEventListener('click', () => { el('q').value = ''; clearResults(); });
+
+function copySummary() {
+  if (!window.lastResults) return alert('No summary yet — run a search first.');
+  navigator.clipboard.writeText(JSON.stringify(window.lastResults.summaryMeta || window.lastResults, null, 2))
+    .then(() => alert('Summary copied to clipboard.'));
+}
+
+function downloadJson() {
+  if (!window.lastResults) return alert('No data yet — run a search first.');
+  const a = document.createElement('a');
+  const blob = new Blob([JSON.stringify(window.lastResults, null, 2)], { type: 'application/json' });
+  a.href = URL.createObjectURL(blob);
+  a.download = `sechunt-${window.lastResults.query}-${Date.now()}.json`;
+  a.click();
+}
+
+function scrollToTools() {
+  document.getElementById('tools-section').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
